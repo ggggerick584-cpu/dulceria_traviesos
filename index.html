@@ -1,5 +1,4 @@
-         
-         <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -28,7 +27,7 @@
         .view-section { padding: 0 30px 30px 30px; display: none; }
         .view-section.active { display: block; }
         
-        .card { background: var(--card); border-radius: 15px; padding: 25px; box-shadow: 0 4px 10px rgba(0,0,0,.05); border-top: 5px solid var(--pri); }
+        .card { background: var(--card); border-radius: 15px; padding: 25px; box-shadow: 0 4px 10px rgba(0,0,0,.05); border-top: 5px solid var(--pri); margin-bottom: 20px; }
         h3 { color: var(--sec); font-family:'Grandstander', cursive; border-bottom: 2px solid var(--pri); padding-bottom: 10px; margin-top: 0; }
         
         /* TABLES */
@@ -86,6 +85,7 @@
         <div class="menu-item" onclick="mostrarVista('vista-apartados', this)">📝 Apartados de Dulces</div>
         <div class="menu-item" onclick="mostrarVista('vista-corte', this)">📊 Corte de Caja</div>
         <div class="menu-item" onclick="mostrarVista('vista-historial', this)">📉 Historial</div>
+        <div class="menu-item" onclick="mostrarVista('vista-admin', this)">🛠 Admin Dulcería</div>
         <div class="status-box">✅ ¡Sistema Activo!</div>
     </div>
 
@@ -120,7 +120,7 @@
                     <h3>Selección de Golosinas</h3>
                     <div id="alerta" class="alerta"></div>
                     <label>Producto Dulce</label>
-                    <select id="select-producto"></select>
+                    <select id="select-producto" onchange="actualizarPrecio()"></select>
                     <label>Cantidad</label>
                     <input type="number" id="input-cantidad" value="1" min="1">
                     <button onclick="agregarAlCarrito()">➕ Agregar al Carrito Dulce</button>
@@ -154,6 +154,8 @@
                     <div>
                         <label>Cantidad que llegó</label>
                         <input type="number" id="compra-cantidad" value="10" min="1">
+                        <label>Costo Unitario de Compra ($)</label>
+                        <input type="number" step="0.01" id="compra-costo" value="0.00">
                     </div>
                 </div>
                 <button onclick="guardarCompra()" style="background:linear-gradient(90deg, #27ae60, #2ecc71);">📦 Registrar Entrada al Inventario</button>
@@ -173,15 +175,27 @@
                         <input type="text" id="ap-telefono" placeholder="Teléfono de contacto">
                         <label>Producto a Apartar</label>
                         <select id="ap-producto"></select>
-                    </div>
-                    <div>
                         <label>Cantidad</label>
                         <input type="number" id="ap-cantidad" value="1" min="1">
+                    </div>
+                    <div>
                         <label>Anticipo ($)</label>
                         <input type="number" id="ap-anticipo" value="0.00">
+                        <label>Hora de recogida (Ej. 18:30)</label>
+                        <input type="time" id="ap-hora">
+                        <label>Fecha de recogida</label>
+                        <input type="date" id="ap-fecha">
                     </div>
                 </div>
                 <button onclick="guardarApartado()">💾 Guardar Apartado</button>
+            </div>
+
+            <div class="card">
+                <h3>📋 Apartados Activos</h3>
+                <table>
+                    <thead><tr><th>Cliente</th><th>Producto</th><th>Cant</th><th>Anticipo</th><th>Recoger</th></tr></thead>
+                    <tbody id="tabla-apartados"><tr><td colspan="5" style="text-align:center; color:#999;">No hay apartados activos.</td></tr></tbody>
+                </table>
             </div>
         </div>
 
@@ -206,6 +220,37 @@
                     <thead><tr><th>Folio</th><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Total</th></tr></thead>
                     <tbody id="tabla-historial"></tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- VISTA 7: ADMINISTRACIÓN -->
+        <div id="vista-admin" class="view-section">
+            <div class="card">
+                <h3>🛠 Registrar Nuevo Dulce</h3>
+                <div id="alerta-admin" class="alerta"></div>
+                <div class="grid-admin">
+                    <div>
+                        <label>SKU</label>
+                        <input type="text" id="add-sku" placeholder="CHO-011">
+                        <label>Nombre</label>
+                        <input type="text" id="add-producto" placeholder="Ej. Paleta de Caramelo">
+                        <label>Categoría</label>
+                        <input type="text" id="add-categoria" placeholder="Ej. Paletas">
+                        <label>Marca</label>
+                        <input type="text" id="add-marca" placeholder="Ej. Ricolino">
+                    </div>
+                    <div>
+                        <label>Unidad</label>
+                        <input type="text" id="add-unidad" value="Pieza">
+                        <label>Stock Inicial</label>
+                        <input type="number" id="add-stock" value="10">
+                        <label>Costo de Compra ($)</label>
+                        <input type="number" step="0.01" id="add-p_compra" value="5.00">
+                        <label>Precio de Venta ($)</label>
+                        <input type="number" step="0.01" id="add-p_venta" value="10.00">
+                    </div>
+                </div>
+                <button onclick="guardarProducto()" style="background:linear-gradient(90deg, #2980b9, #3498db);">💾 Guardar Producto</button>
             </div>
         </div>
 
@@ -236,17 +281,21 @@
             { sku: 'CHO-001', producto: 'Chocolate Carlos V 18g', categoria: 'Chocolates', marca: 'Nestlé', unidad: 'Pieza', stock: 150, p_compra: 8.50, p_venta: 12.00 },
             { sku: 'PAL-001', producto: 'Paleta Payaso 45g', categoria: 'Paletas', marca: 'Ricolino', unidad: 'Pieza', stock: 120, p_compra: 14.00, p_venta: 20.00 },
             { sku: 'GOM-001', producto: 'Panditas Ricolino 65g', categoria: 'Gomitas', marca: 'Ricolino', unidad: 'Bolsa', stock: 150, p_compra: 13.00, p_venta: 19.00 },
-            { sku: 'BOT-001', producto: 'Papas Sabritas Sal 45g', categoria: 'Botanas', marca: 'Sabritas', unidad: 'Bolsa', stock: 100, p_compra: 16.00, p_venta: 21.00 },
+            { sku: 'BOT-001', producto: 'Papas Sabritas Sal 45g', categoria: 'Botanas', marca: 'Sabritas', unidad: 'Bolsa', stock: 100, p_16.00, p_venta: 21.00 },
             { sku: 'BEB-001', producto: 'Coca-Cola Original 600ml', categoria: 'Bebidas', marca: 'Coca-Cola', unidad: 'Pieza', stock: 120, p_compra: 15.00, p_venta: 20.00 }
         ];
 
         let inventario = JSON.parse(localStorage.getItem('inventario_traviesos')) || defaultInventario;
         let ventas = JSON.parse(localStorage.getItem('ventas_traviesos')) || [];
+        let compras = JSON.parse(localStorage.getItem('compras_traviesos')) || [];
+        let apartados = JSON.parse(localStorage.getItem('apartados_traviesos')) || [];
         let carrito = [];
 
         function guardarDatos() {
             localStorage.setItem('inventario_traviesos', JSON.stringify(inventario));
             localStorage.setItem('ventas_traviesos', JSON.stringify(ventas));
+            localStorage.setItem('compras_traviesos', JSON.stringify(compras));
+            localStorage.setItem('apartados_traviesos', JSON.stringify(apartados));
         }
 
         // NAVEGACIÓN
@@ -260,7 +309,7 @@
             if(id === 'vista-historial') cargarHistorial();
             if(id === 'vista-corte') cargarCorteCaja();
             if(id === 'vista-compras') llenarSelectCompras();
-            if(id === 'vista-apartados') llenarSelectApartados();
+            if(id === 'vista-apartados') { llenarSelectApartados(); cargarApartados(); }
         }
 
         // CARGAR INVENTARIO
@@ -278,6 +327,12 @@
                 </tr>`;
                 if(p.stock > 0) selectProd.innerHTML += `<option value="${p.sku}">${p.producto} (Stock: ${p.stock})</option>`;
             });
+        }
+
+        function actualizarPrecio() {
+            const sku = document.getElementById('select-producto').value;
+            const prod = inventario.find(p => p.sku === sku);
+            if (prod) document.getElementById('input-cantidad').max = prod.stock;
         }
 
         // VENTAS
@@ -359,8 +414,17 @@
 
             const prod = inventario.find(p => p.sku === sku);
             prod.stock += cantidad;
-            guardarDatos();
             
+            // Registrar compra
+            compras.push({
+                fecha: new Date().toISOString(),
+                proveedor: document.getElementById('compra-proveedor').value.trim() || "General",
+                producto: prod.producto,
+                cantidad: cantidad,
+                costo: parseFloat(document.getElementById('compra-costo').value) || prod.p_compra
+            });
+            
+            guardarDatos();
             mostrarAlerta("¡Stock actualizado correctamente!", "success", "alerta-compra");
             cargarInventario();
             llenarSelectCompras();
@@ -377,16 +441,49 @@
             const cliente = document.getElementById('ap-cliente').value.trim();
             const sku = document.getElementById('ap-producto').value;
             const cantidad = parseInt(document.getElementById('ap-cantidad').value);
+            const hora = document.getElementById('ap-hora').value;
+            const fecha = document.getElementById('ap-fecha').value;
             
             if(!cliente) return mostrarAlerta("Ingresa el nombre del cliente", "error", "alerta-apartado");
 
             const prod = inventario.find(p => p.sku === sku);
             prod.stock -= cantidad;
-            guardarDatos();
             
+            apartados.push({
+                folio: "AP-" + Date.now().toString().slice(-4),
+                cliente: cliente,
+                telefono: document.getElementById('ap-telefono').value.trim(),
+                producto: prod.producto,
+                cantidad: cantidad,
+                anticipo: parseFloat(document.getElementById('ap-anticipo').value) || 0,
+                fecha: fecha || new Date().toISOString().split('T')[0],
+                hora: hora || "12:00"
+            });
+
+            guardarDatos();
             mostrarAlerta("¡Apartado guardado y stock descontado!", "success", "alerta-apartado");
             cargarInventario();
             llenarSelectApartados();
+            cargarApartados();
+        }
+
+        function cargarApartados() {
+            const tbody = document.getElementById('tabla-apartados');
+            tbody.innerHTML = '';
+            
+            if(apartados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#999;">No hay apartados activos.</td></tr>';
+                return;
+            }
+            apartados.forEach(a => {
+                tbody.innerHTML += `<tr>
+                    <td>${a.cliente}</td>
+                    <td>${a.producto}</td>
+                    <td>${a.cantidad}</td>
+                    <td>$${parseFloat(a.anticipo).toFixed(2)}</td>
+                    <td>${a.fecha} ${a.hora}</td>
+                </tr>`;
+            });
         }
 
         // HISTORIAL Y CORTE
@@ -408,6 +505,37 @@
             const ventasHoy = ventas.filter(v => v.fecha.startsWith(hoy));
             const total = ventasHoy.reduce((sum, v) => sum + parseFloat(v.total), 0);
             document.getElementById('corte-ventas').innerText = `$${total.toFixed(2)}`;
+        }
+
+        // ADMIN (Agregar Productos)
+        function guardarProducto() {
+            const sku = document.getElementById('add-sku').value.trim().toUpperCase();
+            const producto = document.getElementById('add-producto').value.trim();
+            const categoria = document.getElementById('add-categoria').value.trim();
+            const marca = document.getElementById('add-marca').value.trim();
+            const unidad = document.getElementById('add-unidad').value.trim();
+            const stock = parseInt(document.getElementById('add-stock').value);
+            const p_compra = parseFloat(document.getElementById('add-p_compra').value);
+            const p_venta = parseFloat(document.getElementById('add-p_venta').value);
+
+            if(!sku || !producto) return mostrarAlerta("El SKU y el Nombre son obligatorios", "error", "alerta-admin");
+
+            const existente = inventario.find(p => p.sku === sku);
+            if (existente) {
+                existente.stock += stock;
+                existente.p_compra = p_compra;
+                existente.p_venta = p_venta;
+            } else {
+                inventario.push({ sku, producto, categoria, marca, unidad, stock, p_compra, p_venta });
+            }
+
+            guardarDatos();
+            mostrarAlerta("¡Producto guardado!", "success", "alerta-admin");
+            cargarInventario();
+            
+            // Limpiar formulario
+            document.getElementById('add-sku').value = "";
+            document.getElementById('add-producto').value = "";
         }
 
         // UTILERIAS
@@ -432,7 +560,13 @@
             setTimeout(() => alerta.style.display = 'none', 4000);
         }
 
-        window.onload = cargarInventario;
+        window.onload = () => {
+            cargarInventario();
+            // Prellenar fecha de hoy en apartados
+            const hoy = new Date().toISOString().split('T')[0];
+            const fechaInput = document.getElementById('ap-fecha');
+            if(fechaInput) fechaInput.value = hoy;
+        };
     </script>
 </body>
 </html>
