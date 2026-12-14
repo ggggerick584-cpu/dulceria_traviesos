@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+         
+         <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dulcería Los Traviesos</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Grandstander:wght@700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root { --pri: #ff007f; --sec: #8e44ad; --ama: #ffeb3b; --txt: #3a1c5d; --bg: #fef2f4; --card: #ffffff; }
         body { margin:0; font-family:'Fredoka', sans-serif; background:var(--bg); color:var(--txt); display:flex; height:100vh; overflow:hidden; }
@@ -86,7 +86,7 @@
         <div class="menu-item" onclick="mostrarVista('vista-apartados', this)">📝 Apartados de Dulces</div>
         <div class="menu-item" onclick="mostrarVista('vista-corte', this)">📊 Corte de Caja</div>
         <div class="menu-item" onclick="mostrarVista('vista-historial', this)">📉 Historial</div>
-        <div class="status-box">✅ ¡Conectado a la Nube!</div>
+        <div class="status-box">✅ ¡Sistema Activo!</div>
     </div>
 
     <!-- MAIN CONTENT -->
@@ -230,14 +230,24 @@
 
     <script>
         // ==========================================
-        // 1. CONFIGURACIÓN DE SUPABASE
+        // BASE DE DATOS LOCAL (LocalStorage)
         // ==========================================
-        const SUPABASE_URL = 'https://tpoxanesgejhxsxmrpib.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_Ke7bHkldl_IZdMI23u4Wtg_Tmuw22Ia';
-        
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        let inventario = [];
+        const defaultInventario = [
+            { sku: 'CHO-001', producto: 'Chocolate Carlos V 18g', categoria: 'Chocolates', marca: 'Nestlé', unidad: 'Pieza', stock: 150, p_compra: 8.50, p_venta: 12.00 },
+            { sku: 'PAL-001', producto: 'Paleta Payaso 45g', categoria: 'Paletas', marca: 'Ricolino', unidad: 'Pieza', stock: 120, p_compra: 14.00, p_venta: 20.00 },
+            { sku: 'GOM-001', producto: 'Panditas Ricolino 65g', categoria: 'Gomitas', marca: 'Ricolino', unidad: 'Bolsa', stock: 150, p_compra: 13.00, p_venta: 19.00 },
+            { sku: 'BOT-001', producto: 'Papas Sabritas Sal 45g', categoria: 'Botanas', marca: 'Sabritas', unidad: 'Bolsa', stock: 100, p_compra: 16.00, p_venta: 21.00 },
+            { sku: 'BEB-001', producto: 'Coca-Cola Original 600ml', categoria: 'Bebidas', marca: 'Coca-Cola', unidad: 'Pieza', stock: 120, p_compra: 15.00, p_venta: 20.00 }
+        ];
+
+        let inventario = JSON.parse(localStorage.getItem('inventario_traviesos')) || defaultInventario;
+        let ventas = JSON.parse(localStorage.getItem('ventas_traviesos')) || [];
         let carrito = [];
+
+        function guardarDatos() {
+            localStorage.setItem('inventario_traviesos', JSON.stringify(inventario));
+            localStorage.setItem('ventas_traviesos', JSON.stringify(ventas));
+        }
 
         // NAVEGACIÓN
         function mostrarVista(id, el) {
@@ -246,6 +256,7 @@
             document.getElementById(id).classList.add('active');
             el.classList.add('active');
             
+            if(id === 'vista-inventario') cargarInventario();
             if(id === 'vista-historial') cargarHistorial();
             if(id === 'vista-corte') cargarCorteCaja();
             if(id === 'vista-compras') llenarSelectCompras();
@@ -253,29 +264,20 @@
         }
 
         // CARGAR INVENTARIO
-        async function cargarInventario() {
-            try {
-                const { data, error } = await supabase.from('Dulce Inventario').select('*').order('producto');
-                if (error) throw error;
-                
-                inventario = data || [];
-                const tbody = document.getElementById('tabla-inventario');
-                const selectProd = document.getElementById('select-producto');
-                tbody.innerHTML = '';
-                selectProd.innerHTML = '<option value="">-- Selecciona --</option>';
+        function cargarInventario() {
+            const tbody = document.getElementById('tabla-inventario');
+            const selectProd = document.getElementById('select-producto');
+            tbody.innerHTML = '';
+            selectProd.innerHTML = '<option value="">-- Selecciona --</option>';
 
-                inventario.forEach(p => {
-                    let clase = p.stock <= 0 ? 'agotado' : (p.stock <= 15 ? 'bajo' : 'normal');
-                    tbody.innerHTML += `<tr>
-                        <td>${p.sku}</td><td>${p.producto}</td><td>${p.categoria}</td>
-                        <td class="${clase}">${p.stock}</td><td>$${parseFloat(p.p_compra).toFixed(2)}</td><td>$${parseFloat(p.p_venta).toFixed(2)}</td>
-                    </tr>`;
-                    if(p.stock > 0) selectProd.innerHTML += `<option value="${p.sku}">${p.producto} (Stock: ${p.stock})</option>`;
-                });
-            } catch (e) {
-                console.error("Error cargando inventario:", e);
-                document.getElementById('tabla-inventario').innerHTML = '<tr><td colspan="6" style="text-align:center; color:#999;">Error al conectar. Revisa tus llaves de Supabase.</td></tr>';
-            }
+            inventario.forEach(p => {
+                let clase = p.stock <= 0 ? 'agotado' : (p.stock <= 15 ? 'bajo' : 'normal');
+                tbody.innerHTML += `<tr>
+                    <td>${p.sku}</td><td>${p.producto}</td><td>${p.categoria}</td>
+                    <td class="${clase}">${p.stock}</td><td>$${parseFloat(p.p_compra).toFixed(2)}</td><td>$${parseFloat(p.p_venta).toFixed(2)}</td>
+                </tr>`;
+                if(p.stock > 0) selectProd.innerHTML += `<option value="${p.sku}">${p.producto} (Stock: ${p.stock})</option>`;
+            });
         }
 
         // VENTAS
@@ -316,36 +318,31 @@
             renderizarCarrito(); 
         }
 
-        async function finalizarVenta() {
+        function finalizarVenta() {
             if (carrito.length === 0) return mostrarAlerta("El carrito está vacío", "error");
             
             const folio = "V-" + Date.now().toString().slice(-6);
-            const itemsVendidos = [...carrito];
+            const totalVenta = carrito.reduce((sum, i) => sum + (i.precio * i.cantidad), 0);
             
-            try {
-                for (let item of carrito) {
-                    await supabase.from('Punto de Venta').insert([{ 
-                        transaccion_id: folio, 
-                        sku: item.sku,
-                        producto: item.producto, 
-                        cantidad: item.cantidad, 
-                        precio: item.precio,
-                        total: item.precio * item.cantidad 
-                    }]);
-                    
-                    const prod = inventario.find(p => p.sku === item.sku);
-                    await supabase.from('Dulce Inventario').update({ stock: prod.stock - item.cantidad }).eq('sku', item.sku);
-                }
+            carrito.forEach(item => {
+                const prod = inventario.find(p => p.sku === item.sku);
+                prod.stock -= item.cantidad;
+                ventas.push({
+                    folio: folio,
+                    fecha: new Date().toISOString(),
+                    producto: item.producto,
+                    cantidad: item.cantidad,
+                    total: item.precio * item.cantidad
+                });
+            });
 
-                mostrarAlerta("¡Venta exitosa!", "success");
-                mostrarTicket(folio, itemsVendidos.reduce((sum, i) => sum + (i.precio * i.cantidad), 0), itemsVendidos);
-                
-                carrito = []; 
-                renderizarCarrito(); 
-                cargarInventario();
-            } catch (e) {
-                mostrarAlerta("Error al procesar la venta", "error");
-            }
+            guardarDatos();
+            mostrarAlerta("¡Venta exitosa!", "success");
+            mostrarTicket(folio, totalVenta, [...carrito]);
+            
+            carrito = []; 
+            renderizarCarrito(); 
+            cargarInventario();
         }
 
         // COMPRAS
@@ -355,26 +352,18 @@
             inventario.forEach(p => select.innerHTML += `<option value="${p.sku}">${p.producto} (Stock: ${p.stock})</option>`);
         }
 
-        async function guardarCompra() {
+        function guardarCompra() {
             const sku = document.getElementById('compra-producto').value;
             const cantidad = parseInt(document.getElementById('compra-cantidad').value);
             if(cantidad < 1) return mostrarAlerta("Cantidad inválida", "error", "alerta-compra");
 
             const prod = inventario.find(p => p.sku === sku);
+            prod.stock += cantidad;
+            guardarDatos();
             
-            try {
-                await supabase.from('Compras a Proveedor').insert([{
-                    proveedor: document.getElementById('compra-proveedor').value.trim() || "General",
-                    sku: sku,
-                    producto: prod.producto,
-                    cantidad: cantidad
-                }]);
-                await supabase.from('Dulce Inventario').update({ stock: prod.stock + cantidad }).eq('sku', sku);
-                mostrarAlerta("¡Stock actualizado correctamente!", "success", "alerta-compra");
-                cargarInventario();
-            } catch (e) {
-                mostrarAlerta("Error al actualizar", "error", "alerta-compra");
-            }
+            mostrarAlerta("¡Stock actualizado correctamente!", "success", "alerta-compra");
+            cargarInventario();
+            llenarSelectCompras();
         }
 
         // APARTADOS
@@ -384,53 +373,40 @@
             inventario.forEach(p => { if(p.stock > 0) select.innerHTML += `<option value="${p.sku}">${p.producto} (Stock: ${p.stock})</option>`; });
         }
 
-        async function guardarApartado() {
+        function guardarApartado() {
             const cliente = document.getElementById('ap-cliente').value.trim();
             const sku = document.getElementById('ap-producto').value;
             const cantidad = parseInt(document.getElementById('ap-cantidad').value);
-            const anticipo = parseFloat(document.getElementById('ap-anticipo').value) || 0;
             
             if(!cliente) return mostrarAlerta("Ingresa el nombre del cliente", "error", "alerta-apartado");
 
             const prod = inventario.find(p => p.sku === sku);
+            prod.stock -= cantidad;
+            guardarDatos();
             
-            try {
-                await supabase.from('Apartados de Dulces').insert([{
-                    cliente: cliente,
-                    telefono: document.getElementById('ap-telefono').value.trim(),
-                    sku: sku,
-                    producto: prod.producto,
-                    cantidad: cantidad,
-                    anticipo: anticipo
-                }]);
-                await supabase.from('Dulce Inventario').update({ stock: prod.stock - cantidad }).eq('sku', sku);
-                mostrarAlerta("¡Apartado guardado y stock descontado!", "success", "alerta-apartado");
-                cargarInventario();
-            } catch (e) {
-                mostrarAlerta("Error al guardar", "error", "alerta-apartado");
-            }
+            mostrarAlerta("¡Apartado guardado y stock descontado!", "success", "alerta-apartado");
+            cargarInventario();
+            llenarSelectApartados();
         }
 
         // HISTORIAL Y CORTE
-        async function cargarHistorial() {
-            const { data, error } = await supabase.from('Historial').select('*').order('fecha', { ascending: false }).limit(50);
+        function cargarHistorial() {
             const tbody = document.getElementById('tabla-historial');
             tbody.innerHTML = '';
             
-            if(error || !data || data.length === 0) {
+            if(ventas.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#999;">No hay ventas registradas.</td></tr>';
                 return;
             }
-            data.forEach(v => {
+            [...ventas].reverse().forEach(v => {
                 tbody.innerHTML += `<tr><td>${v.folio}</td><td>${new Date(v.fecha).toLocaleString()}</td><td>${v.producto}</td><td>${v.cantidad}</td><td>$${parseFloat(v.total).toFixed(2)}</td></tr>`;
             });
         }
 
-        async function cargarCorteCaja() {
+        function cargarCorteCaja() {
             const hoy = new Date().toISOString().split('T')[0];
-            const { data, error } = await supabase.from('Punto de Venta').select('total').gte('fecha', hoy);
-            let total = 0;
-            if(!error && data) total = data.reduce((sum, v) => sum + parseFloat(v.total), 0);
+            const ventasHoy = ventas.filter(v => v.fecha.startsWith(hoy));
+            const total = ventasHoy.reduce((sum, v) => sum + parseFloat(v.total), 0);
             document.getElementById('corte-ventas').innerText = `$${total.toFixed(2)}`;
         }
 
