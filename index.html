@@ -227,10 +227,10 @@
             </div>
         </div>
     </div>
+
     <script>
         // ==========================================
         // 1. CONFIGURACIÓN DE SUPABASE
-        // (REEMPLAZA ESTOS DOS VALORES CON LOS TUYOS)
         // ==========================================
         const SUPABASE_URL = 'https://tpoxanesgejhxsxmrpib.supabase.co';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRwb3hhbmVzZ2VqaGhzeG1ycGliIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMjUzNTYsImV4cCI6MjExMjgwMTM1Nn0.IKc7d2quKenskFbQhHypAiWBvtX3d6jx5FPzbUe2TX4';
@@ -239,21 +239,17 @@
         let inventario = [];
         let carrito = [];
 
-        // NAVEGACIÓN (Protegida para que nunca se congele)
+        // NAVEGACIÓN
         function mostrarVista(id, el) {
-            try {
-                document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
-                document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
-                document.getElementById(id).classList.add('active');
-                el.classList.add('active');
-                
-                if(id === 'vista-historial') cargarHistorial();
-                if(id === 'vista-corte') cargarCorteCaja();
-                if(id === 'vista-compras') llenarSelectCompras();
-                if(id === 'vista-apartados') llenarSelectApartados();
-            } catch (e) {
-                console.error("Error al cambiar de vista:", e);
-            }
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            el.classList.add('active');
+            
+            if(id === 'vista-historial') cargarHistorial();
+            if(id === 'vista-corte') cargarCorteCaja();
+            if(id === 'vista-compras') llenarSelectCompras();
+            if(id === 'vista-apartados') llenarSelectApartados();
         }
 
         // CARGAR INVENTARIO
