@@ -281,7 +281,7 @@
             { sku: 'CHO-001', producto: 'Chocolate Carlos V 18g', categoria: 'Chocolates', marca: 'Nestlé', unidad: 'Pieza', stock: 150, p_compra: 8.50, p_venta: 12.00 },
             { sku: 'PAL-001', producto: 'Paleta Payaso 45g', categoria: 'Paletas', marca: 'Ricolino', unidad: 'Pieza', stock: 120, p_compra: 14.00, p_venta: 20.00 },
             { sku: 'GOM-001', producto: 'Panditas Ricolino 65g', categoria: 'Gomitas', marca: 'Ricolino', unidad: 'Bolsa', stock: 150, p_compra: 13.00, p_venta: 19.00 },
-            { sku: 'BOT-001', producto: 'Papas Sabritas Sal 45g', categoria: 'Botanas', marca: 'Sabritas', unidad: 'Bolsa', stock: 100, p_16.00, p_venta: 21.00 },
+            { sku: 'BOT-001', producto: 'Papas Sabritas Sal 45g', categoria: 'Botanas', marca: 'Sabritas', unidad: 'Bolsa', stock: 100, p_compra: 16.00, p_venta: 21.00 },
             { sku: 'BEB-001', producto: 'Coca-Cola Original 600ml', categoria: 'Bebidas', marca: 'Coca-Cola', unidad: 'Pieza', stock: 120, p_compra: 15.00, p_venta: 20.00 }
         ];
 
@@ -415,7 +415,6 @@
             const prod = inventario.find(p => p.sku === sku);
             prod.stock += cantidad;
             
-            // Registrar compra
             compras.push({
                 fecha: new Date().toISOString(),
                 proveedor: document.getElementById('compra-proveedor').value.trim() || "General",
@@ -533,7 +532,6 @@
             mostrarAlerta("¡Producto guardado!", "success", "alerta-admin");
             cargarInventario();
             
-            // Limpiar formulario
             document.getElementById('add-sku').value = "";
             document.getElementById('add-producto').value = "";
         }
@@ -562,7 +560,6 @@
 
         window.onload = () => {
             cargarInventario();
-            // Prellenar fecha de hoy en apartados
             const hoy = new Date().toISOString().split('T')[0];
             const fechaInput = document.getElementById('ap-fecha');
             if(fechaInput) fechaInput.value = hoy;
