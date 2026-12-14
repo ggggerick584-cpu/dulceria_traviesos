@@ -86,7 +86,7 @@
         <div class="menu-item" onclick="mostrarVista('vista-apartados', this)">📝 Apartados de Dulces</div>
         <div class="menu-item" onclick="mostrarVista('vista-corte', this)">📊 Corte de Caja</div>
         <div class="menu-item" onclick="mostrarVista('vista-historial', this)">📉 Historial</div>
-        <div class="status-box">✅ ¡Conectado a Supabase!</div>
+        <div class="status-box">✅ ¡Conectado a la Nube!</div>
     </div>
 
     <!-- MAIN CONTENT -->
@@ -230,7 +230,8 @@
 
     <script>
         // ==========================================
-        // 1. CONFIGURACIÓN DE SUPABASE (CAMBIA ESTOS DATOS)
+        // 1. CONFIGURACIÓN DE SUPABASE
+        // (REEMPLAZA ESTOS DOS VALORES CON LOS TUYOS)
         // ==========================================
         const SUPABASE_URL = 'https://tpoxanesgejhxsxmrpib.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_Ke7bHkldl_IZdMI23u4Wtg_Tmuw22Ia';
@@ -239,42 +240,47 @@
         let inventario = [];
         let carrito = [];
 
-        // NAVEGACIÓN
+        // NAVEGACIÓN (Protegida para que nunca se congele)
         function mostrarVista(id, el) {
-            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
-            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-            el.classList.add('active');
-            
-            if(id === 'vista-historial') cargarHistorial();
-            if(id === 'vista-corte') cargarCorteCaja();
-            if(id === 'vista-compras') llenarSelectCompras();
-            if(id === 'vista-apartados') llenarSelectApartados();
+            try {
+                document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+                document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+                document.getElementById(id).classList.add('active');
+                el.classList.add('active');
+                
+                if(id === 'vista-historial') cargarHistorial();
+                if(id === 'vista-corte') cargarCorteCaja();
+                if(id === 'vista-compras') llenarSelectCompras();
+                if(id === 'vista-apartados') llenarSelectApartados();
+            } catch (e) {
+                console.error("Error al cambiar de vista:", e);
+            }
         }
 
         // CARGAR INVENTARIO
         async function cargarInventario() {
-            const { data, error } = await supabase.from('inventario').select('*').order('producto');
-            if (error) { 
-                console.error("Error Supabase:", error); 
-                alert("Error al conectar con Supabase. Revisa tus llaves."); 
-                return; 
-            }
-            inventario = data;
-            
-            const tbody = document.getElementById('tabla-inventario');
-            const selectProd = document.getElementById('select-producto');
-            tbody.innerHTML = '';
-            selectProd.innerHTML = '<option value="">-- Selecciona --</option>';
+            try {
+                const { data, error } = await supabase.from('inventario').select('*').order('producto');
+                if (error) throw error;
+                
+                inventario = data || [];
+                const tbody = document.getElementById('tabla-inventario');
+                const selectProd = document.getElementById('select-producto');
+                tbody.innerHTML = '';
+                selectProd.innerHTML = '<option value="">-- Selecciona --</option>';
 
-            inventario.forEach(p => {
-                let clase = p.stock <= 0 ? 'agotado' : (p.stock <= 15 ? 'bajo' : 'normal');
-                tbody.innerHTML += `<tr>
-                    <td>${p.sku}</td><td>${p.producto}</td><td>${p.categoria}</td>
-                    <td class="${clase}">${p.stock}</td><td>$${parseFloat(p.p_compra).toFixed(2)}</td><td>$${parseFloat(p.p_venta).toFixed(2)}</td>
-                </tr>`;
-                if(p.stock > 0) selectProd.innerHTML += `<option value="${p.sku}">${p.producto} (Stock: ${p.stock})</option>`;
-            });
+                inventario.forEach(p => {
+                    let clase = p.stock <= 0 ? 'agotado' : (p.stock <= 15 ? 'bajo' : 'normal');
+                    tbody.innerHTML += `<tr>
+                        <td>${p.sku}</td><td>${p.producto}</td><td>${p.categoria}</td>
+                        <td class="${clase}">${p.stock}</td><td>$${parseFloat(p.p_compra).toFixed(2)}</td><td>$${parseFloat(p.p_venta).toFixed(2)}</td>
+                    </tr>`;
+                    if(p.stock > 0) selectProd.innerHTML += `<option value="${p.sku}">${p.producto} (Stock: ${p.stock})</option>`;
+                });
+            } catch (e) {
+                console.error("Error cargando inventario:", e);
+                document.getElementById('tabla-inventario').innerHTML = '<tr><td colspan="6" style="text-align:center; color:#999;">Error al conectar. Revisa tus llaves de Supabase.</td></tr>';
+            }
         }
 
         // VENTAS
@@ -323,7 +329,6 @@
             
             try {
                 for (let item of carrito) {
-                    // 1. Registrar venta
                     await supabase.from('ventas').insert([{ 
                         transaccion_id: folio, 
                         producto: item.producto, 
@@ -331,7 +336,6 @@
                         total: item.precio * item.cantidad 
                     }]);
                     
-                    // 2. Descontar stock
                     const prod = inventario.find(p => p.sku === item.sku);
                     await supabase.from('inventario').update({ stock: prod.stock - item.cantidad }).eq('sku', item.sku);
                 }
